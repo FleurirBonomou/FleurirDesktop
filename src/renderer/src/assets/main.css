@@ -1055,6 +1055,10 @@ nav {
   background-color: transparent;
   border-radius: var(--radius-md);
   padding: var(--spacing-4) var(--spacing-5);
+}
+
+/* Avec image : la carte prend tout l'espace restant (layout session plein écran). */
+.question-card:has(.question-image) {
   flex: 1;
   min-height: 0;
 }
@@ -1346,9 +1350,13 @@ nav {
 }
 
 /* Conteneur de carte : structure (stage + wrap) autour du contenu de la
-   question. L'anneau de verdict, lui, se dessine sur les BORDS DE L'ÉCRAN. */
+   question. L'anneau de verdict, lui, se dessine sur les BORDS DE L'ÉCRAN.
+   Quand la question a une image, la carte prend tout l'espace restant. */
 .question-card-stage {
   position: relative;
+}
+
+.question-card-stage:has(.question-image) {
   flex: 1;
   min-height: 0;
   display: flex;
@@ -1356,6 +1364,9 @@ nav {
 
 .question-card-wrap {
   position: relative;
+}
+
+.question-card-stage:has(.question-image) .question-card-wrap {
   flex: 1;
   min-height: 0;
   display: flex;

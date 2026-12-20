@@ -30,19 +30,20 @@ function sentenceClass(index: number, visible: number): string {
  */
 function QuestionCard({ sentences, visible, imageUrl }: QuestionCardProps): React.JSX.Element {
   return (
-    <article className="question-card" style={{ paddingBottom: 0 }}>
+    <article className="question-card" style={{ paddingBottom: imageUrl ? 0 : undefined }}>
       <div
         style={{
           display: 'flex',
           gap: 'var(--spacing-4)',
           alignItems: 'center',
           minHeight: 0,
-          flex: 1
+          flex: imageUrl ? 1 : undefined
         }}
       >
         {imageUrl ? (
           <div>
             <img
+              className="question-image"
               src={imageUrl}
               alt="Illustration de la question"
               style={{
