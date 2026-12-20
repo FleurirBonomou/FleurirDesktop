@@ -91,19 +91,21 @@ function Image({
             display: 'block'
           }}
         />
-        <button
-          type="button"
-          className="btn btn--icon btn--on-image"
-          aria-label="Supprimer l'image"
-          title="Supprimer l'image"
-          onClick={(e) => {
-            e.stopPropagation()
-            onDelete?.(image)
-          }}
-          style={{ position: 'absolute', top: 4, right: 4 }}
-        >
-          <Trash2 size={14} />
-        </button>
+        {(image.usageCount ?? 0) === 0 && (
+          <button
+            type="button"
+            className="btn btn--icon btn--on-image"
+            aria-label="Supprimer l'image"
+            title="Supprimer l'image"
+            onClick={(e) => {
+              e.stopPropagation()
+              onDelete?.(image)
+            }}
+            style={{ position: 'absolute', top: 4, right: 4 }}
+          >
+            <Trash2 size={14} />
+          </button>
+        )}
       </div>
       <div
         onClick={(e) => {
@@ -326,6 +328,12 @@ function ImagePicker({
       setReloadKey((k) => k + 1)
     } catch (error) {
       console.error('Image delete failed', error)
+      const message = error instanceof Error ? error.message : ''
+      if (message.includes('409') || message.toLowerCase().includes('utilisée')) {
+        window.alert('Cette image est utilisée par des questions et ne peut pas être supprimée.')
+      } else {
+        window.alert("La suppression de l'image a échoué.")
+      }
     }
   }
 

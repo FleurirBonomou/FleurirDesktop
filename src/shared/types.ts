@@ -15,6 +15,7 @@ export interface QuestionImage {
   label: string | null
   sizeBytes: number
   createdAt: string
+  usageCount?: number
 }
 
 export interface Question {
