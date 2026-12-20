@@ -472,6 +472,23 @@ nav {
   background-color: var(--md-sys-color-on-surface);
 }
 
+.new-question-page::-webkit-scrollbar {
+  width: 8px;
+}
+
+.new-question-page::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.new-question-page::-webkit-scrollbar-thumb {
+  background-color: var(--md-sys-color-outline);
+  border-radius: var(--radius-sm);
+}
+
+.new-question-page::-webkit-scrollbar-thumb:hover {
+  background-color: var(--md-sys-color-on-surface);
+}
+
 /* Aperçu LaTeX en direct sous le champ Question (visible dès qu'un « $ » est
    saisi) : encart discret sur le fond doux, texte rendu à la taille de saisie. */
 .latex-preview {
@@ -761,14 +778,6 @@ nav {
   margin-left: 8px;
 }
 
-.session-action-flagged {
-  color: var(--color-marked);
-}
-
-.session-action-flagged:hover {
-  background-color: var(--color-marked-soft);
-}
-
 .session-action-delete {
   color: var(--color-danger);
 }
@@ -909,6 +918,30 @@ nav {
   -webkit-box-orient: vertical;
 }
 
+.delete-dialog-image-wrap {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-2);
+}
+
+.delete-dialog-image {
+  display: block;
+  width: 100%;
+  max-height: 180px;
+  object-fit: contain;
+  border-radius: var(--radius-sm);
+  background-color: var(--md-sys-color-surface);
+}
+
+.delete-dialog-image-label {
+  margin: 0;
+  color: var(--ev-c-text-1);
+  font-size: var(--font-size-sm);
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
 .delete-dialog-hint {
   margin: 0;
   color: var(--ev-c-text-2);
@@ -1022,6 +1055,8 @@ nav {
   background-color: transparent;
   border-radius: var(--radius-md);
   padding: var(--spacing-4) var(--spacing-5);
+  flex: 1;
+  min-height: 0;
 }
 
 /* Ligne de badges de la question courante (Nouvelle / Difficulté) */
@@ -1314,10 +1349,16 @@ nav {
    question. L'anneau de verdict, lui, se dessine sur les BORDS DE L'ÉCRAN. */
 .question-card-stage {
   position: relative;
+  flex: 1;
+  min-height: 0;
+  display: flex;
 }
 
 .question-card-wrap {
   position: relative;
+  flex: 1;
+  min-height: 0;
+  display: flex;
 }
 
 /* Anneau au bord de l'écran, coloré par le verdict de la réponse précédente :
@@ -1365,6 +1406,229 @@ nav {
    carte garde la taille qu'elle aura une fois tout affiché */
 .sentence.hidden {
   visibility: hidden;
+}
+
+/* ==========================================================================
+   Questions Sheets
+   ========================================================================== */
+
+.questions-table {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+  border-spacing: 0;
+  font-size: var(--font-size-sm);
+}
+
+.questions-table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background-color: color-mix(in srgb, var(--md-sys-color-primary) 50%, var(--md-sys-color-surface) 50%);
+  color: var(--md-sys-color-on-surface);
+}
+
+.questions-table th,
+.questions-table td {
+  padding: var(--spacing-2) var(--spacing-3);
+  overflow: hidden;
+  vertical-align: middle;
+  text-align: left;
+  border-bottom: 1px solid var(--md-sys-color-outline);
+  border-right: 1px solid var(--md-sys-color-outline);
+}
+
+.questions-table tbody tr:nth-child(odd) {
+  background-color: var(--md-sys-color-surface-variant);
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+.questions-table tbody tr:nth-child(even) {
+  background-color: var(--md-sys-color-surface);
+  color: var(--md-sys-color-on-surface);
+}
+
+.questions-table tbody tr:focus {
+  outline: none;
+  color: var(--md-sys-color-on-primary);
+  background-color: var(--md-sys-color-primary);
+  font-weight: 700;
+}
+
+.question-preview {
+  mask-image: linear-gradient(to right, black 90%, transparent 100%);
+  font-size: var(--font-size-sm);
+  overflow: hidden;
+  line-height: 1.4;
+}
+
+.question-preview--source,
+.question-preview--answer,
+.question-preview--history,
+.question-preview--grade,
+.question-preview--createdAt,
+.question-preview--updatedAt {
+  max-height: 2.6em;
+  display: flex;
+  align-items: center;
+  white-space: nowrap;
+}
+
+.question-preview--question,
+.question-preview--course {
+  max-height: calc(2 * 1.4em);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  white-space: normal;
+}
+
+.questions-table tbody tr {
+  scroll-margin-top: 2.5rem;
+}
+
+.questions-table-wrap {
+  overflow: auto;
+  border: 1px solid var(--md-sys-color-outline);
+  border-radius: var(--radius-md);
+  max-height: 80vh;
+
+  scrollbar-width: thin;
+  scrollbar-color: var(--md-sys-color-on-primary) transparent;
+  scrollbar-gutter: stable;
+
+}
+
+.questions-sheet-layout {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  gap: var(--spacing-4);
+  align-items: stretch;
+}
+
+.questions-sheet-main {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-4);
+}
+
+.questions-sheet-preview {
+  width: 420px;
+  flex-shrink: 0;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  overflow: hidden;
+}
+
+
+.questions-sheet-toolbar {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-2);
+}
+
+.questions-sheet-col-header {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-2);
+  min-width: 0;
+}
+
+.questions-sheet-col-header-top {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-2);
+}
+
+.questions-sheet-col-type {
+  flex: 1;
+  min-width: 0;
+}
+
+.questions-sheet-col-remove.btn {
+  padding: var(--spacing-1);
+  flex-shrink: 0;
+}
+
+.questions-sheet-context-menu {
+  position: fixed;
+  z-index: 1000;
+  padding: none;
+  border: 1px solid var(--md-sys-color-outline);
+  border-radius: var(--radius-md);
+  background: var(--md-sys-color-surface);
+}
+
+.questions-sheet-context-menu button {
+  display: block;
+  width: 100%;
+  padding: var(--spacing-1);
+  border: none;
+  border-radius: var(--radius-sm);
+  font-size: var(--font-size-sm);
+  background: transparent;
+  color: var(--md-sys-color-on-surface);
+  text-align: left;
+  cursor: pointer;
+}
+
+.questions-sheet-context-menu button:hover {
+  background: var(--md-sys-color-surface-variant);
+  color: var(--md-sys-color-on-surface-variant)
+}
+
+.questions-sheet-context-menu button:focus {
+  outline: none;
+}
+
+.questions-sheet-context-menu button:focus-visible {
+  outline: 2px solid var(--md-sys-color-primary);
+  outline-offset: 2px;
+}
+.questions-sheet-pagination {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-2);
+}
+
+.questions-sheet-pagination-input {
+  width: 4.5rem;
+  text-align: center;
+  margin: 0;
+}
+
+.questions-sheet-pagination-input::-webkit-outer-spin-button,
+.questions-sheet-pagination-input::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+.questions-sheet-pagination-status {
+  font-size: var(--font-size-md);
+  font-variant-numeric: tabular-nums;
+}
+
+.questions-sheet-pagination .btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.questions-sheet-resizer {
+  width: 6px;
+  flex-shrink: 0;
+  cursor: col-resize;
+  border-radius: 999px;
+  background: transparent;
+}
+
+.questions-sheet-resizer:hover,
+.questions-sheet-resizer:active {
+  background: var(--md-sys-color-outline);
 }
 
 /* ==========================================================================

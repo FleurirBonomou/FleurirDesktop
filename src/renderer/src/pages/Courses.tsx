@@ -43,7 +43,7 @@ function Courses(): React.JSX.Element {
   // only used to animate the card deleted
   const cardRefs = useRef<Array<HTMLDivElement | null>>([])
 
-  // ref on the deleted button
+  // ref on the add button
   const buttonRef = useRef<HTMLButtonElement>(null)
 
   // contains .course-list, used to measure animations FLIP
@@ -164,6 +164,12 @@ function Courses(): React.JSX.Element {
   const handleAddQuestion = (courseId: number): void => {
     navigate(`/new-question?course=${courseId}`)
   }
+
+  // Open sheet
+  const handleOpenSheet = (courseId: number): void => {
+    navigate(`/questions-sheet?courseId=${courseId}`)
+  }
+
 
   const handleEditCourse = async (lastName: string, newName: string): Promise<void> => {
     try {
@@ -290,7 +296,7 @@ function Courses(): React.JSX.Element {
           {FILTER_OPTIONS.map((option) => (
             <button
               key={option.value}
-              className={`btn btn-sm ${filter === option.value ? 'btn--filled' : 'btn--text'}`}
+              className={`btn btn--sm ${filter === option.value ? 'btn--filled' : 'btn--text'}`}
               onClick={() => setFilter(option.value)}
             >
               {option.label}
@@ -336,6 +342,7 @@ function Courses(): React.JSX.Element {
               onAdd={() => handleAddQuestion(course.id)}
               onAddToList={() => handleAddToList(course.id)}
               onEdit={(newName) => handleEditCourse(course.name, newName)}
+              onSheet={() => handleOpenSheet(course.id)}
               inList={course.inList}
             />
           ))

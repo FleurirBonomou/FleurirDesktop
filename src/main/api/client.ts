@@ -1,4 +1,14 @@
-import type { Course, NextQuestion, QuestionInput, ReviewConfig } from '../../shared/types'
+import type {
+  Course,
+  ImagesQuery,
+  ImagesSheet,
+  NextQuestion,
+  QuestionImage,
+  QuestionInput,
+  QuestionsQuery,
+  QuestionsSheet,
+  ReviewConfig
+} from '../../shared/types'
 
 const DEFAULT_SERVER_PORT = 8082
 
@@ -83,6 +93,101 @@ async function del<T>(path: string, payload: unknown): Promise<T> {
   }
 
   return body.data
+}
+
+export async function getImages(query: ImagesQuery): Promise<ImagesSheet> {
+  const params = new URLSearchParams({
+    page: String(query.page),
+    pageSize: String(query.pageSize),
+    sortBy: query.sortBy,
+    sortDir: query.sortDir
+  })
+
+  const search = query.search?.trim()
+  if (search) {
+    params.set('search', search)
+  }
+
+  return get<ImagesSheet>(`/image?${params.toString()}`)
+}
+
+export async function uploadImage(
+  file: { name: string; type: string; data: Uint8Array },
+  label?: string
+): Promise<QuestionImage> {
+  const form = new FormData()
+  form.append('file', new Blob([file.data as unknown as BlobPart], { type: file.type }), file.name)
+  const trimmedLabel = label?.trim()
+  if (trimmedLabel) {
+    form.append('label', trimmedLabel)
+  }
+  const res = await fetch(`${BASE_URL}/image`, { method: 'POST', body: form })
+
+  if (!res.ok) {
+    throw new Error(`POST /image failed: ${res.status}`)
+  }
+  const body = await res.json()
+
+  if (!body.ok) {
+    throw new Error(`Server error: ${body.message}`)
+  }
+
+  return body.data
+}
+
+export function getImageUrl(fileName: string): string {
+  return `${BASE_URL}/media/questions/${encodeURIComponent(fileName)}`
+}
+
+export async function updateImage(publicId: string, label: string): Promise<{ publicId: string; label: string }> {
+  return post<{ publicId: string; label: string }>('/image/update', { publicId, label })
+}
+
+export async function deleteImage(publicId: string): Promise<{ publicId: string }> {
+  return del<{ publicId: string }>('/image/delete', { publicId })
+}
+
+export function fetchQuestions(query: QuestionsQuery): Promise<QuestionsSheet> {  
+  const params = new URLSearchParams({
+    page: String(query.page),
+    pageSize: String(query.pageSize),
+    sortBy: query.sortBy,
+    sortDir: query.sortDir
+  })
+
+  if (query.courseId !== undefined) {
+    params.set('courseId', String(query.courseId))
+  }
+
+  if (query.grade !== undefined) {
+    params.set('grade', String(query.grade))
+  }
+
+  if (query.courseOnList) {
+    params.set('courseOnList', 'true')
+  }
+
+  const search = query.search?.trim()
+  if (search) {
+    params.set('search', search)
+  }
+
+  const question = query.question?.trim()
+  if (question) {
+    params.set('question', question)
+  }
+
+  const source = query.source?.trim()
+  if (source) {
+    params.set('source', source)
+  }
+
+  const answer = query.answer?.trim()
+  if (answer) {
+    params.set('answer', answer)
+  }
+
+  return get<QuestionsSheet>(`/question/list?${params.toString()}`)
 }
 
 export function fetchCourses(): Promise<Course[]> {

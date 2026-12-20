@@ -38,6 +38,7 @@ interface QuestionCardProps {
   answer: string
   history: string
   showAnswer: boolean
+  imageUrl?: string | null
 }
 
 function QuestionCard({
@@ -46,7 +47,8 @@ function QuestionCard({
   question,
   answer,
   history,
-  showAnswer
+  showAnswer,
+  imageUrl
 }: QuestionCardProps): React.JSX.Element {
   return (
     <div className="card" style={{ width: '100%', flex: 1, padding: 'var(--spacing-5)' }}>
@@ -92,6 +94,21 @@ function QuestionCard({
           <QuestionDetails title="Réponse" text={answer} minLines={1} />
           <QuestionDetails title="Historique" text={history} minLines={1} />
         </>
+      )}
+      {imageUrl && (
+        <div style={{ margin: 'var(--spacing-3)' }}>
+          <img
+            src={imageUrl}
+            alt="Illustration"
+            style={{
+              display: 'block',
+              width: '100%',
+              maxHeight: 320,
+              objectFit: 'contain',
+              borderRadius: 'var(--radius-md)'
+            }}
+          />
+        </div>
       )}
     </div>
   )

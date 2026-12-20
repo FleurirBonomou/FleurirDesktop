@@ -1,4 +1,4 @@
-import type { Course, NextQuestion, QuestionInput, ReviewConfig } from '../../../shared/types'
+import type { Course, ImagesQuery, ImagesSheet, NextQuestion, QuestionImage, QuestionInput, QuestionsQuery, QuestionsSheet, ReviewConfig } from '../../../shared/types'
 
 export function getCourses(): Promise<Course[]> {
   return window.api.getCourses()
@@ -32,6 +32,10 @@ export function createQuestion(input: QuestionInput): Promise<{ id: number }> {
   return window.api.createQuestion(input)
 }
 
+export function getQuestions(query: QuestionsQuery): Promise<QuestionsSheet> {
+  return window.api.getQuestions(query)
+}
+
 export function getNextQuestion(courseId?: number): Promise<NextQuestion> {
   return window.api.getNextQuestion(courseId)
 }
@@ -59,4 +63,27 @@ export function updateQuestion(
 
 export function deleteQuestion(publicId: string): Promise<void> {
   return window.api.deleteQuestion(publicId)
+}
+
+export function getImages(query: ImagesQuery): Promise<ImagesSheet> {
+  return window.api.getImages(query)
+}
+
+export function uploadImage(
+  file: { name: string; type: string; data: ArrayBuffer | Uint8Array },
+  label?: string
+): Promise<QuestionImage> {
+  return window.api.uploadImage(file, label)
+}
+
+export function getImageUrl(fileName: string): Promise<string> {
+  return window.api.getImageUrl(fileName)
+}
+
+export function updateImage(publicId: string, label: string): Promise<{ publicId: string; label: string }> {
+  return window.api.updateImage(publicId, label)
+}
+
+export function deleteImage(publicId: string): Promise<{ publicId: string }> {
+  return window.api.deleteImage(publicId)
 }

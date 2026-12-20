@@ -1,414 +1,211 @@
-# Prompt : Système de transition (TransitionScreen) + anneau flash — FleurirDesktop
+# Prompt : État actuel du Desktop Fleurir (référence de travail)
 
-Date : 02/09/2026
-Projet : FleurirDekstop (Electron + React + react-router-dom v7)
+Date : 2026-12-16
+Projet : FleurirDesktop (`/home/bonomou/Code/Fleurir/Dekstop`)
+Stack : Electron + React + TypeScript + react-router-dom v7 + Vite (electron-vite) + Vitest
 
-> **OBJECTIF** : Remplacer le `ResultPanel` (panneau de verdict « collé » sous la
-> réponse) par le **système de transition du mobile** : un `TransitionScreen`
-> plein écran qui s'affiche à la place de la carte après une réponse, + l'**anneau
-> vert/rouge** (flash de bordure) sur la carte suivante.
->
-> **RÉFÉRENCE** :
-> - `FleurirMobile/components/question/TransitionScreen.tsx`
-> - `FleurirMobile/components/question/QuestionCardContainer.tsx` (anneau flash)
-> - `FleurirMobile/app/session.tsx` (comment le flux est piloté)
-> - `FleurirMobile/constants/colors.ts` (`colors.error`, `colors.primary`)
+> Objectif de ce document : donner un prompt de contexte à jour pour travailler
+> sur le Desktop Fleurir sans réexpliquer toute l’app.
 
 ---
 
-## Comportement visé (copié du mobile)
+## 1. Vue d’ensemble
 
-### 1. Avant réponse
-- La carte affiche la question (texte révélé phrase par phrase) + le `AnswerPanel`
-  une fois tout révélé.
+FleurirDesktop est le client desktop (Electron) de Fleurir. Il communique avec le
+serveur local Fleurir (HTTP, par défaut `http://localhost:8082`, surchargeable via
+`FLEURIR_SERVER_PORT`).
 
-### 2. À la réponse
-- La carte **est remplacée** par le `TransitionScreen` (écran plein).
-- Verdict :
-  - **Correcte** → « Bon ! » en **vert**, **avance automatiquement** après ~500 ms.
-  - **Incorrecte** → « Raté... » en **rouge**, affiche le **contexte** (`history`)
-    sous le verdict, et c'est un **clic** qui avance (pas de timer).
-- Indication « Touchez pour continuer » en bas.
+Architecture :
+- `src/main/` : process Electron main (IPC, client HTTP vers le serveur).
+- `src/preload/` : bridge `window.api` typé.
+- `src/renderer/src/` : UI React.
+- `src/shared/` : types partagés (contracts Desktop).
 
-### 3. À l'avancement
-- La question suivante est chargée et la carte revient.
-- Un **anneau** (bordure épaisse) **vert** (réponse correcte précédente) ou
-  **rouge** (incorrecte) apparaît sur la carte et **fond par lui-même** (~700 ms).
-
-### 4. Behaviour clé
-- On **ne charge pas** la question suivante immédiatement à la réponse : on attend
-  le tap (erreur) ou le timer (bonne réponse), comme sur le mobile.
-- L'anneau est joué à l'arrivée de chaque **nouvelle** carte, coloré par le verdict
-  de la question **précédente**.
+Règle importante : garder les changements Desktop et Server séparés. Quand un
+contrat API change, mettre à jour ensemble Desktop (shared types + client + ipc +
+preload + service renderer) et Server.
 
 ---
 
-## Architecture (adaptation au desktop)
+## 2. Routes / navigation
 
-Le desktop utilise une **pile implicite** via `useQuestion` (une seule question
-chargée + `loadNext()`) et gardait `lastResult` pour coller le verdict. On remplace
-ça par un **état de transition explicite** :
+Définies dans `src/renderer/src/App.tsx`.
 
-```ts
-// Dans Session.tsx
-const [transition, setTransition] = useState<{
-  correct: boolean
-  history: string
-} | null>(null)
-```
+Routes :
+- `/` : Home
+- `/session` : Session de révision (sans NavBar layout)
+- `/courses` : gestion des cours
+- `/questions-sheet` : tableau des questions (spreadsheet)
+- `/settings` : paramètres
+- `/new-question` : création de question
 
-- `transition !== null` → on affiche le `TransitionScreen` à la place de la carte.
-- `transition.correct === true` → `autoAdvanceMs = 500` ; sinon pas de timer.
-- Le `onNext` du TransitionScreen → `setTransition(null)` + `loadNext()`.
-- `lastCorrect` (verdict de la question précédente) est conservé pour l'anneau.
+Layout :
+- `Session` est hors layout.
+- Les autres pages sont dans `NavBarLayout` (`NavBar` + `Outlet`).
 
----
-
-## Fichiers concernés
-
-| Action | Fichier |
-|--------|---------|
-| Créer | `src/renderer/src/components/question/TransitionScreen.tsx` |
-| Créer | `src/renderer/src/components/question/QuestionCardContainer.tsx` (wrapper animé + anneau) |
-| Modifier | `src/renderer/src/pages/Session.tsx` (état de transition, suppression `lastResult`) |
-| Supprimer | `src/renderer/src/components/question/ResultPanel.tsx` |
-| Modifier | `src/renderer/src/assets/main.css` (styles TransitionScreen + anneau, suppression `.result-*`) |
-| Modifier | `src/renderer/src/pages/Session.test.tsx` (adapter : plus de ResultPanel, tests TransitionScreen/anneau) |
+Raccourcis globaux (App.tsx) :
+- `Escape` sur `/session` (si aucun overlay ouvert) : retour `/`
+- `Ctrl+M` : toggle thème (dark/light)
+- `Ctrl+K` : toggle `useList` (review config)
+- `Alt+Digit1..5` : navigation directe vers `/session`, `/courses`, `/questions-sheet`, `/settings`, `/new-question`
+- `Ctrl+Tab` / `Ctrl+Shift+Tab` : navigation cyclique sur `['/','/courses','/questions-sheet','/settings','/new-question']`
 
 ---
 
-## Étape 1 — Créer `TransitionScreen.tsx`
+## 3. Modèle de données (shared)
 
-```tsx
-import { useEffect } from 'react'
-import type { ReactNode } from 'react'
+`src/shared/types.ts` :
+- `Course { id, name, questionCount, lastQuestionDate, inList }`
+- `Question { id, publicId, question, source, answer, history, type, grade, courseId, createdAt, updatedAt, lastAskedAt, askCount, lastCorrect, flagged }`
+- `QuestionsQuery { page, pageSize, courseId?, search?, grade?, courseOnList?, sortBy, sortDir }`
+- `QuestionsSheet { items, total, page, pageSize, totalPages }`
+- `QuestionInput`, `QuestionStats`, `NextQuestion`, `ReviewConfig`
 
-/**
- * Écran plein de transition entre deux questions (copié du mobile). S'affiche à
- * la place de la carte après une réponse :
- * - « Bon ! » (vert) si correct, « Raté... » (rouge) sinon ;
- * - le contexte de la question (question.history) en dessous UNIQUEMENT après
- *   une erreur, pour lecture ;
- * - bonne réponse : avance automatiquement après `autoAdvanceMs` ;
- * - erreur : pas de timer, c'est un clic qui passe à la question suivante.
- */
-function TransitionScreen({
-  correct,
-  history,
-  autoAdvanceMs,
-  onNext
-}: {
-  correct: boolean
-  history: string
-  autoAdvanceMs?: number
-  onNext: () => void
-}): React.JSX.Element {
-  useEffect(() => {
-    if (autoAdvanceMs === undefined) return
-    const timer = setTimeout(onNext, autoAdvanceMs)
-    return () => clearTimeout(timer)
-  }, [autoAdvanceMs, onNext])
+Tri :
+- `QuestionSortField = 'grade' | 'createdAt' | 'updatedAt'`
+- `QuestionSortDirection = 'asc' | 'desc' | 'any'`
 
-  return (
-    <div className="transition-screen" onClick={onNext}>
-      <p className={`transition-verdict ${correct ? 'correct' : 'wrong'}`}>
-        {correct ? 'Bon !' : 'Raté...'}
-      </p>
-      {!correct && history !== '' && (
-        <p className="transition-history" spellCheck={false}>
-          {history}
-        </p>
-      )}
-      <p className="transition-hint">Touchez pour continuer</p>
-    </div>
-  )
-}
-
-export default TransitionScreen
-```
-
-**Note ReactNode** : si on veut le rendu LaTeX du `history` (comme le mobile via
-`LatexText`), remplacer `<p className="transition-history">` par un `LatexText`.
-Le desktop a déjà `LatexText` : import `from '../LatexText'` et l'utiliser pour le
-contexte (`<LatexText className="transition-history">{history}</LatexText>`).
-`ReactNode` import inutile dans ce cas — à retirer si non utilisé.
+Note : `any` n’est pas un mode serveur natif ; côté UI on le mappe vers le tri par
+défaut (`updatedAt desc`).
 
 ---
 
-## Étape 2 — Créer `QuestionCardContainer.tsx` (anneau flash)
+## 4. API Desktop (bridge)
 
-Wrapper qui ajoute l'**anneau borderé vert/rouge** au-dessus de la carte, et le
-fait fondre (~700 ms) quand une nouvelle carte arrive.
+Chaîne : renderer service (`src/renderer/src/services/api.ts`) -> `window.api`
+(preload) -> IPC (`src/main/ipc.ts`) -> main API (`src/main/api/index.ts` +
+`client.ts`) -> serveur HTTP.
 
-```tsx
-import { useEffect, useState } from 'react'
-import type { ReactNode } from 'react'
+Principales fonctions :
+- Courses : `getCourses`, `createCourse`, `editCourse`, `deleteCourse`, `addCourseToList`
+- Questions : `getQuestions(query)`, `fetchNextQuestion(courseId?)`, `createQuestion`,
+  `editQuestion`, `deleteQuestion(publicId)`, `submitAnswer(id, correct)`,
+  `setQuestionFlagged(publicId, flagged)`
+- Review/config : `fetchReviewConfig`, `updateReviewConfig(patch)`
 
-/**
- * Conteneur animé de la carte courante : apporte l'anneau (flash de bordure)
- * vert/rouge au verdict de la question précédente, joué à chaque nouvelle carte.
- * La couleur suit `flash` ('success' | 'error'), la clé `flashKey` rejoue l'effet.
- */
-function QuestionCardContainer({
-  children,
-  flash,
-  flashKey
-}: {
-  children: ReactNode
-  flash: 'success' | 'error' | null
-  flashKey: number
-}): React.JSX.Element {
-  const [visible, setVisible] = useState(true)
-  const [fading, setFading] = useState(false)
-
-  // À chaque nouvelle carte (flashKey change) : on repart opaque puis on fond.
-  useEffect(() => {
-    if (flash === null) return
-    setVisible(true)
-    setFading(true)
-    const timer = setTimeout(() => setFading(false), 700)
-    return () => clearTimeout(timer)
-  }, [flash, flashKey])
-
-  const color =
-    flash === 'success' ? 'var(--green-40)' : flash === 'error' ? 'var(--error)' : undefined
-
-  return (
-    <div className="question-card-stage">
-      <div className="question-card-wrap">{children}</div>
-      {flash !== null && (
-        <div
-          className={`flash-ring ${fading ? 'fading' : ''}`}
-          style={{ borderColor: color }}
-          aria-hidden="true"
-        />
-      )}
-    </div>
-  )
-}
-
-export default QuestionCardContainer
-```
-
-**Note CSS de l'anneau** : `--error` n'existe pas — utiliser la couleur d'erreur du
-desktop (`#ff6b6b` ou `var(--md-sys-color-error)`). Voir étape 5.
+`getQuestions` appelle `GET /question/list` avec les params de `QuestionsQuery`.
 
 ---
 
-## Étape 3 — Modifier `Session.tsx` (état de transition)
+## 5. Page Session (révision)
 
-### 3a. Imports
-- Ajouter `import TransitionScreen from '@renderer/components/question/TransitionScreen'`
-- Ajouter `import QuestionCardContainer from '@renderer/components/question/QuestionCardContainer'`
-- **Supprimer** `import ResultPanel ...`.
+Fichier : `src/renderer/src/pages/Session.tsx`
 
-### 3b. État
-- Remplacer `lastResult` par :
-```ts
-const [transition, setTransition] = useState<{
-  correct: boolean
-  history: string
-} | null>(null)
-const [lastCorrect, setLastCorrect] = useState<boolean | null>(null)
-```
+Flux actuel (TransitionScreen, pas de ResultPanel) :
+- Charge la question suivante via `useQuestion()` (`/question/next`).
+- Révèle la question phrase par phrase (`useSentenceReveal`).
+- Réponse via `AnswerPanel` ; validation avec `isAnswerCorrect(answer, value, type)`.
+- À la réponse : n’avance pas immédiatement ; affiche `TransitionScreen`.
+  - correct : “Bon !” vert, auto-advance (~500ms)
+  - incorrect : “Raté...” rouge, affiche `history`, avance au clic
+- À l’avancement : `loadNext()` puis retire la transition.
+- `QuestionCardContainer` affiche un anneau flash (success/error) basé sur le
+  verdict précédent.
 
-### 3c. `handleAnswer`
-```ts
-const handleAnswer = async (value: string): Promise<void> => {
-  answerQuestion(value)
-  if (question !== null) {
-    const expected = expectedAnswer(question.answer)
-    const correct = isAnswerCorrect(expected, value, containsLatex(expected, value))
-    setLastCorrect(correct)
-    // On NE charge PAS la suivante ici : on passe en transition.
-    setTransition({ correct, history: question.history })
-    try {
-      await submitAnswer(question.id, correct)
-    } catch {
-      // La réponse reste enregistrée localement
-    }
-  }
-}
-```
-
-### 3d. `handleNext`
-```ts
-const handleNext = (): void => {
-  setTransition(null)
-  loadNext()
-}
-```
-
-### 3e. Rendu (zone carte)
-- Si `transition !== null` → `TransitionScreen`.
-- Sinon, si question chargée → carte dans `QuestionCardContainer` + AnswerPanel.
-- L'anneau est piloté par `lastCorrect` (verdict de la question précédente), rejoué
-  par `sessionKey` (nouvelle question) :
-
-```tsx
-{question !== null && transition === null && (
-  <div className="question-session">
-    <QuestionToolbar question={question} />
-    <QuestionCardContainer flash={flash} flashKey={sessionKey ?? 0}>
-      <QuestionCard sentences={sentences} visible={visible} />
-    </QuestionCardContainer>
-    {visible >= sentences.length && (
-      <AnswerPanel
-        question={question}
-        sessionKey={sessionKey}
-        disabled={selectedAnswer !== null}
-        onAnswer={handleAnswer}
-        inputRef={inputRef}
-      />
-    )}
-  </div>
-)}
-
-{transition !== null && (
-  <TransitionScreen
-    correct={transition.correct}
-    history={transition.history}
-    autoAdvanceMs={transition.correct ? 500 : undefined}
-    onNext={handleNext}
-  />
-)}
-```
-
-Avec en haut du composant :
-```ts
-const flash: 'success' | 'error' | null =
-  lastCorrect === null ? null : lastCorrect ? 'success' : 'error'
-```
-
-- **Supprimer** le bloc `{lastResult !== null && <ResultPanel ... />}`.
-- **Supprimer** le `detailsOpen` ne change pas (le menu Détails reste).
+Fonctions de la session :
+- flag/unflag question
+- menu détails
+- suppression (DeleteConfirmModal)
+- édition (EditQuestionModal + FeedbackScreen)
+- barre de progression/stats (SessionHeader)
 
 ---
 
-## Étape 4 — Supprimer `ResultPanel.tsx`
+## 6. Page QuestionsSheet (tableur)
 
-- Supprimer `src/renderer/src/components/question/ResultPanel.tsx`.
-- Supprimer toute référence à `lastResult` dans `Session.tsx`.
+Fichier : `src/renderer/src/pages/QuestionsSheet.tsx`
+Styles : `src/renderer/src/assets/main.css` (section Questions table / sheet).
 
----
+Comportement actuel :
+- Liste paginée côté serveur (`/question/list`), 18 par page.
+- Pagination : précédent/suivant + input de page.
+- Fetch via `getQuestions(query)` ; cours chargés via `getCourses()`.
+- Colonnes dynamiques (state `columns: {id,type}[]`) avec 3 colonnes initiales :
+  `question`, `course`, `createdAt`.
+- Types de colonne : `question | course | source | answer | history | grade | createdAt | updatedAt`.
+- On peut changer le type d’une colonne, ajouter une colonne, supprimer une colonne
+  (minimum 1).
+- Affichage cellule :
+  - texte riche via `LatexText`
+  - `question` en mode `compact` (blocs LaTeX/code rendus inline) et max 2 lignes
+  - `course` max 2 lignes
+  - `answer/history/source/grade/dates` max 1 ligne (clamp CSS)
+- Filtres/tri (globaux, contrainte API) :
+  - `question/source/answer/history` : input -> `search`
+  - `course` : combobox filtrant (input + liste), option “Tous les cours”
+  - bouton cœur dans header Course : toggle `courseOnList` (seulement cours `inList`)
+    + filtre aussi les questions affichées (`courseOnList=true` côté serveur)
+  - `grade` : select `Any/0/1/2/3` -> `grade`
+  - `createdAt/updatedAt` : select tri `desc/asc/any` -> `sortBy/sortDir`
+- Navigation clavier lignes :
+  - focus initial sur première ligne après chargement
+  - `ArrowUp/ArrowDown` déplace le focus (roving tabIndex + refs)
+  - cooldown sur répétition (`NAV_REPEAT_COOLDOWN_MS`) ; `preventDefault()` avant throttle
+  - fin de page + bas => page suivante ; début + haut => page précédente
+  - `Enter` ou double-clic => ouvre l’édition
+  - `m` ouvre le menu contextuel de la ligne
+- Menu contextuel (clic droit ou `m`) :
+  - actions : Modifier, Supprimer
+  - navigation clavier (↑/↓/Enter/Escape), fermeture clic dehors/scroll/resize/Escape
+- Édition :
+  - `EditQuestionModal` (modale)
+  - succès => `FeedbackScreen` + reload (`reloadKey`)
+  - restauration du focus sur la ligne éditée après reload
+- Suppression :
+  - `DeleteConfirmModal` (réutilise le style/modal de confirmation)
+  - suppression par `publicId`, puis reload
+- Panneau droit :
+  - preview `QuestionCard` de la question active (non scrollable, hauteur liée au layout)
+  - double-clic sur preview ouvre l’édition
+  - resizer vertical draggable entre table et preview (`previewWidth`)
 
-## Étape 5 — CSS `main.css`
-
-### 5a. Supprimer les styles `.result-*` (ancien ResultPanel)
-- `.result-panel`, `.result-panel.correct`, `.result-panel.wrong`,
-  `.result-expected` → **à supprimer** (plus utilisés).
-
-### 5b. TransitionScreen
-```css
-/* Écran de transition entre deux questions (remplace la carte après réponse) */
-.transition-screen {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 16px;
-  padding: 24px;
-  cursor: pointer;
-}
-.transition-verdict {
-  font-size: 32px;
-  font-weight: 800;
-  margin: 0;
-}
-.transition-verdict.correct {
-  color: var(--progress-fill, #4caf50);
-}
-.transition-verdict.wrong {
-  color: #ff6b6b;
-}
-.transition-history {
-  color: var(--ev-c-text-2);
-  font-size: 15px;
-  text-align: center;
-  margin: 0;
-}
-.transition-hint {
-  color: var(--ev-c-text-2);
-  font-size: 12px;
-  margin-top: 24px;
-}
-```
-
-### 5c. Anneau flash (QuestionCardContainer)
-```css
-/* Conteneur de carte + anneau de verdict (green/rouge) */
-.question-card-stage {
-  position: relative;
-}
-.flash-ring {
-  position: absolute;
-  inset: -2px;
-  border-width: 4px;
-  border-style: solid;
-  border-radius: 8px;
-  pointer-events: none;
-  opacity: 0.95;
-  transition: opacity 700ms ease-out;
-}
-.flash-ring.fading {
-  opacity: 0;
-}
-```
-
-Couleurs : `borderColor` passe par une classe plutôt qu'une couleur inline, pour
-rester propre. Exemple :
-```css
-.flash-ring.success { border-color: var(--green-40); }
-.flash-ring.error { border-color: #ff6b6b; }
-```
-→ dans ce cas, `QuestionCardContainer` rend la classe `flash-ring ${flash}` sans
-`style={{ borderColor }}`.
+Limitations connues :
+- API `/question/list` ne supporte qu’un `search` global et un seul tri ; les
+  contrôles de colonnes reflètent cette contrainte.
+- Le filtre grade et `courseOnList` nécessitent le serveur à jour (redémarrer le
+  serveur après changement serveur).
 
 ---
 
-## Étape 6 — Adapter `Session.test.tsx`
+## 7. Composants importants
 
-Portée des tests à revoir (le flux diffère) :
-
-1. **Supprimer** tout test qui lisait le `ResultPanel` (« Bonne réponse ! » /
-   « Mauvaise réponse... », « Réponse attendue : »).
-2. **Ajouter** : après une réponse correcte, le `TransitionScreen` « Bon ! »
-   apparaît à la place de la carte, et avance (la question suivante est chargée).
-3. **Ajouter** : après une réponse incorrecte, « Raté... » + le `history` s'affichent,
-   et l'avancement se fait par clic.
-4. **Ajouter** : l'anneau flash `flash-ring` a la classe `success` (vert) ou
-   `error` (rouge) selon le verdict précédent.
-5. Conserver les tests de fond radial, compteurs absents, boutons du header,
-   menu Détails, chargement/erreur/vide, badges.
-
-**Note** : pour tester l'avancement, il faut mocker `useQuestion.loadNext` et
-vérifier qu'il est appelé. Le `TransitionScreen` correct auto-avance après 500 ms →
-dans les tests, soit on utilise `vi.useFakeTimers()`, soit on vérifie que
-`loadNext` est appelé après cliquer (cas erreur, plus simple à piloter).
+- `components/question/QuestionCard.tsx` : carte question/réponse (utilisée en session et preview sheet)
+- `components/question/QuestionForm.tsx` : formulaire question (création/édition), inclut combobox cours/type
+- `components/question/EditQuestionModal.tsx` : édition en modale
+- `components/question/DeleteConfirmModal.tsx` : confirmation suppression
+- `components/question/TransitionScreen.tsx` : écran de transition session
+- `components/question/QuestionCardContainer.tsx` : wrapper carte + anneau flash
+- `components/LatexText.tsx` : rendu texte + LaTeX (`$...$`, `$$...$$`) + code (``` ```) + images
+  - prop `compact` pour rendu inline (utile en preview tableau)
 
 ---
 
-## Étape 7 — Vérification
+## 8. Styles / UI
 
-```bash
-cd /home/bonomou/Code/Fleurir/Dekstop
-npm run lint
-npx tsc --noEmit
-npx vitest run
-```
+- Styles globaux : `src/renderer/src/assets/base.css`, `main.css`.
+- Thème via variables (`--md-sys-color-*`, `--spacing-*`, `--radius-*`).
+- `.card` a un hover global ; pour désactiver sur une zone spécifique, surcharger
+  localement (`.questions-sheet-preview .card:hover ...`) ou utiliser un modificateur.
+- Tables questions : `.questions-table-wrap`, `.questions-table`, `.question-preview`.
 
 ---
 
-## Résumé des fichiers
+## 9. Commandes utiles
 
-| Action | Fichier | État |
-|--------|---------|------|
-| Créer | `src/renderer/src/components/question/TransitionScreen.tsx` | ⏳ À FAIRE |
-| Créer | `src/renderer/src/components/question/QuestionCardContainer.tsx` | ⏳ À FAIRE |
-| Modifier | `src/renderer/src/pages/Session.tsx` | ⏳ À FAIRE |
-| Supprimer | `src/renderer/src/components/question/ResultPanel.tsx` | ⏳ À FAIRE |
-| Modifier | `src/renderer/src/assets/main.css` | ⏳ À FAIRE |
-| Modifier | `src/renderer/src/pages/Session.test.tsx` | ⏳ À FAIRE |
-| — | Vérifs (tsc, lint, vitest) | ⏳ À FAIRE |
-| — | Test manuel (`npm run dev`) | ⏳ À FAIRE |
+Dans `Dekstop/` :
+- `npm run typecheck`
+- `npm test`
+- `npm run dev`
+
+Vérification ciblée :
+- `npx vitest run <fichier.test.tsx>`
+
+---
+
+## 10. Points d’attention
+
+- Ne pas committer `tsconfig.web.tsbuildinfo` sauf besoin explicite.
+- Le repo Desktop peut contenir des changements non liés en cours ; ne pas les toucher.
+- Préserver le style existant (pas de refactor large non demandé).
+- Pour les previews tableau, éviter les blocs LaTeX/code (`<div>/<pre>`) en mode compact.
+- Le serveur et le desktop sont deux repos distincts (`/home/bonomou/Code/Fleurir/Server` et `/home/bonomou/Code/Fleurir/Dekstop`).

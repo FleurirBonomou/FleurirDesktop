@@ -1,4 +1,5 @@
-import { Info, Flag, Pencil, Trash2 } from 'lucide-react'
+import { useReviewConfig } from '@renderer/hooks/useReviewConfig'
+import { Info, Flag, Pencil, Trash2, Heart } from 'lucide-react'
 import { useState } from 'react'
 
 /**
@@ -28,6 +29,10 @@ function SessionHeader({
   const percent =
     dailyQuestionGoal > 0 ? Math.min(100, Math.round((answeredCount / dailyQuestionGoal) * 100)) : 0
 
+  const config = useReviewConfig()
+
+  const useList = config?.useList ?? false
+
   const questionGoaledReached = answeredCount > dailyQuestionGoal
 
   const showProgressBarLabel = questionGoaledReached || progressBarHovered
@@ -38,6 +43,11 @@ function SessionHeader({
 
   return (
     <div className="session-header">
+      <div className="session-actions">
+        <button type="button" className="btn btn--icon btn--text" title="Liste" disabled={true}>
+          <Heart size={18} fill={useList ? 'currentColor' : 'none'} />
+        </button>
+      </div>
       <div
         className={showProgressBarLabel ? 'session-header-label' : 'session-header-label hidden'}
       >
@@ -76,12 +86,7 @@ function SessionHeader({
         >
           <Flag size={18} fill={flagged ? 'currentColor' : 'none'} />
         </button>
-        <button
-          type="button"
-          className="btn btn--icon btn--text"
-          title="Modifier"
-          onClick={onEdit}
-        >
+        <button type="button" className="btn btn--icon btn--text" title="Modifier" onClick={onEdit}>
           <Pencil size={18} />
         </button>
         <button

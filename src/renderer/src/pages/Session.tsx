@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { Course } from '../../../shared/types'
 import { splitSentences } from '../../../shared/sentences'
-import { getCourses, answerQuestion as submitAnswer } from '@renderer/services/api'
+import { getCourses, getImageUrl, answerQuestion as submitAnswer } from '@renderer/services/api'
 import { useQuestion } from '@renderer/hooks/useQuestion'
 import { useSentenceReveal } from '@renderer/hooks/useSentenceReveal'
 import { useAnswer } from '@renderer/hooks/useAnswer'
@@ -31,8 +31,18 @@ function Session(): React.JSX.Element {
    * setFlag : function to flag/unflag the current question
    * deleteQuestion : function to delete the current question
    */
-  const { question, sessionKey, stats, loading, error, reload, loadNext, setFlag, patchQuestion, deleteQuestion } =
-    useQuestion()
+  const {
+    question,
+    sessionKey,
+    stats,
+    loading,
+    error,
+    reload,
+    loadNext,
+    setFlag,
+    patchQuestion,
+    deleteQuestion
+  } = useQuestion()
 
   // Courses : loaded from the server
   const [courses, setCourses] = useState<Course[]>([])
@@ -47,6 +57,7 @@ function Session(): React.JSX.Element {
   const [lastCorrect, setLastCorrect] = useState<boolean | null>(null)
   const [detailsOpen, setDetailsOpen] = useState(false)
   const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false)
+  const [questionImageUrl, setQuestionImageUrl] = useState<string | null>(null)
   const [editQuestionOpen, setEditQuestionOpen] = useState(false)
   const [editMessageOpen, setEditMessageOpen] = useState(false)
 
@@ -56,6 +67,22 @@ function Session(): React.JSX.Element {
       .then(setCourses)
       .catch(() => setCourses([]))
   }, [])
+
+  // Résout l'URL de l'image de la question (carte + dialog de suppression).
+  useEffect(() => {
+    const fileName = question?.imageFileName
+    if (!fileName) {
+      setQuestionImageUrl(null)
+      return
+    }
+    let cancelled = false
+    getImageUrl(fileName).then((url) => {
+      if (!cancelled) setQuestionImageUrl(url)
+    })
+    return () => {
+      cancelled = true
+    }
+  }, [question?.imageFileName])
 
   // sentences : array of sentences of the current question, empty if no question
   const sentences = question ? splitSentences(question.question) : []
@@ -102,6 +129,7 @@ function Session(): React.JSX.Element {
   // Deleting confirmed : close the dialog then delete the question (soft delete)
   const handleDelete = (): void => {
     setDeleteConfirmOpen(false)
+    setQuestionImageUrl(null)
     deleteQuestion()
   }
 
@@ -157,7 +185,7 @@ function Session(): React.JSX.Element {
         <div className="question-session">
           <QuestionToolbar question={question} />
           <QuestionCardContainer>
-            <QuestionCard sentences={sentences} visible={visible} />
+            <QuestionCard sentences={sentences} visible={visible} imageUrl={questionImageUrl} />
           </QuestionCardContainer>
           {/* The answerPanel is rendered from the beginning to set the right place*/}
           <div className={revealed ? 'answer-slot' : 'answer-slot is-hidden'}>
@@ -211,6 +239,10 @@ function Session(): React.JSX.Element {
       <DeleteConfirmModal
         visible={deleteConfirmOpen}
         questionLabel={question?.question ?? ''}
+        imageUrl={questionImageUrl ?? undefined}
+        imageLabel={question?.question}
+        title="Supprimer la question ?"
+        hint="Elle sera retirée de la révision après synchronisation."
         onCancel={() => setDeleteConfirmOpen(false)}
         onConfirm={handleDelete}
       />
@@ -222,6 +254,8 @@ function Session(): React.JSX.Element {
         onFadeComplete={(payload) => {
           setEditQuestionOpen(false)
           patchQuestion(payload)
+          // recharge pour récupérer imageFileName à jour si l'image a changé
+          if (payload.imageId !== undefined) reload()
           setEditMessageOpen(true)
         }}
       />

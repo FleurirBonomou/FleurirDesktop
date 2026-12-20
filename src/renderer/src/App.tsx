@@ -3,15 +3,15 @@ import { Routes, Route, Outlet, useNavigate, useLocation } from 'react-router-do
 import Home from './pages/Home'
 import Session from './pages/Session'
 import Courses from './pages/Courses'
-import Statistics from './pages/Statistics'
+import QuestionsSheet from './pages/QuestionsSheet'
 import Settings from './pages/Settings'
 import NavBar from './components/NavBar'
 import NewQuestion from './pages/NewQuestion'
 import { changeTheme } from './lib/theme'
 import { toggleUseList } from './lib/reviewConfig'
 
-const PAGES = ['/', '/courses', '/statistics', '/settings', '/new-question']
-const SHORTCUT_PAGES = ['/session', '/courses', '/statistics', '/settings', '/new-question']
+const PAGES = ['/', '/courses', '/questions-sheet', '/settings', '/new-question']
+const SHORTCUT_PAGES = ['/session', '/courses', '/questions-sheet', '/settings', '/new-question']
 
 function App(): React.JSX.Element {
   const navigate = useNavigate()
@@ -72,7 +72,7 @@ function App(): React.JSX.Element {
       <Route element={<NavBarLayout />}>
         <Route path="/" element={<Home />} />
         <Route path="/courses" element={<Courses />} />
-        <Route path="/statistics" element={<Statistics />} />
+        <Route path="/questions-sheet" element={<QuestionsSheet />} />
         <Route path="/settings" element={<Settings />} />
         <Route path="/new-question" element={<NewQuestion />} />
       </Route>

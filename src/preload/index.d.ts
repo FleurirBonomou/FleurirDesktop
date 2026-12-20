@@ -1,5 +1,15 @@
 import { ElectronAPI } from '@electron-toolkit/preload'
-import type { Course, NextQuestion, QuestionInput, ReviewConfig } from '../shared/types'
+import type {
+  Course,
+  ImagesQuery,
+  ImagesSheet,
+  NextQuestion,
+  QuestionImage,
+  QuestionInput,
+  QuestionsQuery,
+  QuestionsSheet,
+  ReviewConfig
+} from '../shared/types'
 
 declare global {
   interface Window {
@@ -9,6 +19,7 @@ declare global {
       createCourse: (name: string) => Promise<{ id: number }>
       deleteCourse: (id: number) => Promise<{ id: number }>
       createQuestion: (input: QuestionInput) => Promise<{ id: number }>
+      getQuestions: (query: QuestionsQuery) => Promise<QuestionsSheet>
       getNextQuestion: (courseId?: number) => Promise<NextQuestion>
       getReviewConfig: () => Promise<ReviewConfig>
       updateReviewConfig: (patch: Partial<ReviewConfig>) => Promise<ReviewConfig>
@@ -24,6 +35,11 @@ declare global {
         input: Partial<QuestionInput> & { flagged?: boolean }
       ) => Promise<{ publicId: string }>
       deleteQuestion: (publicId: string) => Promise<void>
+      getImages: (query: ImagesQuery) => Promise<ImagesSheet>
+      uploadImage: (file: { name: string; type: string; data: ArrayBuffer | Uint8Array }, label?: string) => Promise<QuestionImage>
+      getImageUrl: (fileName: string) => Promise<string>
+      updateImage: (publicId: string, label: string) => Promise<{ publicId: string; label: string }>
+      deleteImage: (publicId: string) => Promise<{ publicId: string }>
     }
   }
 }

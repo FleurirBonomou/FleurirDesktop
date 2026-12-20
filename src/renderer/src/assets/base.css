@@ -56,8 +56,6 @@
   --color-danger: #ff6b6b;
   --color-danger-soft: rgba(255, 107, 107, 0.08);
   --color-success: #6bcf7f;
-  --color-marked: #ffa726;
-  --color-marked-soft: rgba(255, 167, 38, 0.15);
   --surface-hover: rgba(255, 255, 255, 0.08);
 
   /* Texte sur background */
@@ -177,7 +175,7 @@
   transition: background-color 0.2s ease, color 0.2s ease, opacity 0.2s ease, transform 0.2s ease;
 }
 
-.btn-sm {
+.btn--sm {
   gap: var(--spacing-1);
   padding: var(--spacing-1) var(--spacing-1);
   font-weight: 400;
@@ -195,7 +193,7 @@
   color: var(--md-sys-color-on-primary);
 }
 
-.btn--filled:hover {
+.btn--filled {
   color: color-mix(in srgb, var(--md-sys-color-on-primary), var(--md-sys-color-background));
   transform: scale(1.1);
 }
@@ -220,7 +218,7 @@
   color: var(--text-bg);
 }
 
-.btn--text:hover {
+.btn--text:hover:not(:disabled) {
   background-color: var(--surface-hover);
 }
 
@@ -266,6 +264,16 @@
   background-color: var(--md-sys-color-primary);
 }
 
+.btn--on-image {
+  transition: transform 0.2s ease;
+  background-color: var(--md-sys-color-background);
+  color: var(--md-sys-color-on-background)
+}
+
+.btn--on-image:hover {
+  transform: scale(1.1);
+}
+
 /* ---------- Inputs and TextArea ---------- */
 
 .input {
@@ -287,6 +295,24 @@
 .input:focus {
   color: var(--text-bg-strong);
   outline: 2px solid var(--md-sys-color-primary);
+}
+
+.input--sheet {
+  font-size: var(--font-size-sm);
+  padding: var(--spacing-2) var(--spacing-3);
+  border-radius: var(--radius-sm);
+  outline: 1px solid var(--md-sys-color-outline);
+  color: var(--md-sys-color-on-primary);
+}
+
+.input--sheet:focus {
+  outline: 1px solid var(--md-sys-color-primary);
+  color: var(--md-sys-color-on-surface);
+  background-color: var(--md-sys-color-surface);
+}
+
+.input--sheet::placeholder {
+  color: color-mix(in srgb, var(--md-sys-color-on-primary) 80%, var(--md-sys-color-on-surface) 20%);
 }
 
 /* ---------- Tooltip ---------- */

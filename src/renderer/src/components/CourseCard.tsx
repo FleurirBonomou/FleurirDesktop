@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Plus, Trash2, Pencil, ChevronDown, Heart } from 'lucide-react'
+import { Table, Plus, Trash2, Pencil, ChevronDown, Heart } from 'lucide-react'
 
 interface CourseCardProps {
   name: string
@@ -11,6 +11,7 @@ interface CourseCardProps {
   onDelete?: () => void
   onAddToList?: () => void
   onEdit?: (newName: string) => void
+  onSheet?: () => void
 }
 
 function CourseCard({
@@ -22,6 +23,7 @@ function CourseCard({
   onDelete,
   onAddToList,
   onEdit,
+  onSheet,
   inList
 }: CourseCardProps): React.JSX.Element {
   const [expanded, setExpanded] = useState(false)
@@ -35,6 +37,9 @@ function CourseCard({
       onKeyDown={(event) => {
         if (editing) return
         switch (event.key) {
+          case 's':
+            onSheet?.()
+            break
           case 'a':
             onAdd?.()
             break
@@ -85,6 +90,12 @@ function CourseCard({
           <span className={'card-primary-label'}>{name}</span>
         )}
         <div className="course-actions">
+          <span className="tooltip">
+            <button type="button" className="btn btn--icon course-actions-button" onClick={onSheet}>
+              <Table size={16} />
+            </button>
+            <span className="tooltip-text">s</span>
+          </span>
           <span className="tooltip">
             <button type="button" className="btn btn--icon course-actions-button" onClick={onAdd}>
               <Plus size={16} />

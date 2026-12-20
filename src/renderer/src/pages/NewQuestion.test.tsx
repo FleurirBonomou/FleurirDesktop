@@ -62,7 +62,8 @@ describe('NewQuestion', () => {
       source: 'Livret',
       type: 'True',
       answer: 'True',
-      history: 'Vrai'
+      history: 'Vrai',
+      imageId: null
     })
   })
 

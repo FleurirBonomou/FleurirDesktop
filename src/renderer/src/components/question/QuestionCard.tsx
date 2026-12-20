@@ -5,6 +5,8 @@ interface QuestionCardProps {
   sentences: string[]
   /** Nombre de phrases actuellement révélées (1 au minimum). */
   visible: number
+  /** URL de l'image associée (affichée à gauche si présente). */
+  imageUrl?: string | null
 }
 
 /**
@@ -26,16 +28,46 @@ function sentenceClass(index: number, visible: number): string {
  * header. Chaque phrase passe par <LatexText> : les segments $..$ / $$..$$
  * sont rendus en KaTeX, le reste en texte natif.
  */
-function QuestionCard({ sentences, visible }: QuestionCardProps): React.JSX.Element {
+function QuestionCard({ sentences, visible, imageUrl }: QuestionCardProps): React.JSX.Element {
   return (
-    <article className="question-card">
-      <p className="question-text" spellCheck={false}>
-        {sentences.map((sentence, index) => (
-          <LatexText key={index} className={sentenceClass(index, visible)}>
-            {`${sentence} `}
-          </LatexText>
-        ))}
-      </p>
+    <article className="question-card" style={{ paddingBottom: 0 }}>
+      <div
+        style={{
+          display: 'flex',
+          gap: 'var(--spacing-4)',
+          alignItems: 'center',
+          minHeight: 0,
+          flex: 1
+        }}
+      >
+        {imageUrl ? (
+          <div>
+            <img
+              src={imageUrl}
+              alt="Illustration de la question"
+              style={{
+                display: 'block',
+                flex: '0 1 50%',
+                width: '100%',
+                maxWidth: '50%',
+                maxHeight: '100%',
+                height: '100%',
+                objectFit: 'contain',
+                borderRadius: 'var(--radius-sm)',
+                alignSelf: 'center'
+              }}
+            />
+            <div style={{ width: 30 }} />
+          </div>
+        ) : null}
+        <p className="question-text" spellCheck={false} style={{ margin: 0, flex: 1, alignSelf: 'center' }}>
+          {sentences.map((sentence, index) => (
+            <LatexText key={index} className={sentenceClass(index, visible)}>
+              {`${sentence} `}
+            </LatexText>
+          ))}
+        </p>
+      </div>
     </article>
   )
 }

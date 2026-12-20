@@ -12,9 +12,15 @@ import {
   deleteQuestion,
   getReviewConfig,
   updateReviewConfig,
-  editCourse
+  editCourse,
+  getQuestions,
+  getImages,
+  uploadImage,
+  getImageUrl,
+  updateImage,
+  deleteImage
 } from './api'
-import type { QuestionInput, ReviewConfig } from '../shared/types'
+import type { ImagesQuery, QuestionInput, QuestionsQuery, ReviewConfig } from '../shared/types'
 
 export function registerIpcHandlers(): void {
   ipcMain.handle('api:getCourses', () => getCourses())
@@ -24,6 +30,7 @@ export function registerIpcHandlers(): void {
   ipcMain.handle('api:editCourse', (_event, lastName: string, newName: string) =>
     editCourse(lastName, newName)
   )
+  ipcMain.handle('api:getQuestions', (_event, query: QuestionsQuery) => getQuestions(query))
   ipcMain.handle('api:createQuestion', (_event, input: QuestionInput) => createQuestion(input))
   ipcMain.handle('api:getNextQuestion', (_event, courseId?: number) => getNextQuestion(courseId))
   ipcMain.handle('api:getReviewConfig', () => getReviewConfig())
@@ -42,4 +49,13 @@ export function registerIpcHandlers(): void {
       updateQuestion(publicId, input)
   )
   ipcMain.handle('api:deleteQuestion', (_event, publicId: string) => deleteQuestion(publicId))
+  ipcMain.handle('api:getImages', (_event, query: ImagesQuery) => getImages(query))
+  ipcMain.handle(
+    'api:uploadImage',
+    (_event, file: { name: string; type: string; data: Uint8Array }, label?: string) =>
+      uploadImage(file, label)
+  )
+  ipcMain.handle('api:getImageUrl', (_event, fileName: string) => getImageUrl(fileName))
+  ipcMain.handle('api:updateImage', (_event, publicId: string, label: string) => updateImage(publicId, label))
+  ipcMain.handle('api:deleteImage', (_event, publicId: string) => deleteImage(publicId))
 }

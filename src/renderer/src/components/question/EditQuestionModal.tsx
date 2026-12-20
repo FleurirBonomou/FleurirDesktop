@@ -17,11 +17,13 @@ function EditQuestionModal({
   onFadeComplete: (payload: QuestionInput) => void
 }): React.JSX.Element | null {
   const [closing, setClosing] = useState(false)
+  const [prevVisible, setPrevVisible] = useState(visible)
 
   // Reset local state when the dialog opens.
-  useEffect(() => {
+  if (visible !== prevVisible) {
+    setPrevVisible(visible)
     if (visible) setClosing(false)
-  }, [visible])
+  }
 
   // Close on Escape (only when not already closing).
   useEffect(() => {
@@ -35,7 +37,7 @@ function EditQuestionModal({
 
   if (!visible) return null
 
-  const handleSubmit = async (payload: QuestionInput) => {
+  const handleSubmit = async (payload: QuestionInput): Promise<void> => {
     await updateQuestion(question.publicId, payload)
     // Fade the dialog out (with all its content), then notify the parent.
     setClosing(true)
@@ -44,7 +46,11 @@ function EditQuestionModal({
 
   return (
     <div className="edit-overlay" onClick={closing ? undefined : onCancel}>
-      <div className={`edit-dialog radial-bg ${closing ? 'closing' : ''}`} onClick={(e) => e.stopPropagation()} role="dialog">
+      <div
+        className={`edit-dialog radial-bg ${closing ? 'closing' : ''}`}
+        onClick={(e) => e.stopPropagation()}
+        role="dialog"
+      >
         <QuestionForm
           mode="edit"
           initialQuestion={question}

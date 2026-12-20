@@ -1,4 +1,14 @@
-import { Course, NextQuestion, QuestionInput, ReviewConfig } from '../../shared/types'
+import {
+  Course,
+  ImagesQuery,
+  ImagesSheet,
+  NextQuestion,
+  QuestionImage,
+  QuestionInput,
+  QuestionsQuery,
+  QuestionsSheet,
+  ReviewConfig
+} from '../../shared/types'
 import {
   fetchCourses,
   createCourse as requestCreateCourse,
@@ -11,8 +21,14 @@ import {
   deleteQuestion as requestDeleteQuestion,
   answerQuestion as requestAnswerQuestion,
   editCourse as requestEditCourse,
+  fetchQuestions,
   fetchReviewConfig,
-  updateReviewConfig as requestUpdateReviewConfig
+  updateReviewConfig as requestUpdateReviewConfig,
+  getImages as requestGetImages,
+  uploadImage as requestUploadImage,
+  updateImage as requestUpdateImage,
+  deleteImage as requestDeleteImage,
+  getImageUrl as requestGetImageUrl
 } from './client'
 
 export function getCourses(): Promise<Course[]> {
@@ -47,6 +63,10 @@ export function createQuestion(input: QuestionInput): Promise<{ id: number }> {
   return requestCreateQuestion(input)
 }
 
+export function getQuestions(query: QuestionsQuery): Promise<QuestionsSheet> {
+  return fetchQuestions(query)
+}
+
 export function getNextQuestion(courseId?: number): Promise<NextQuestion> {
   return fetchNextQuestion(courseId)
 }
@@ -74,4 +94,27 @@ export function updateQuestion(
 
 export function deleteQuestion(publicId: string): Promise<void> {
   return requestDeleteQuestion(publicId)
+}
+
+export function getImages(query: ImagesQuery): Promise<ImagesSheet> {
+  return requestGetImages(query)
+}
+
+export function uploadImage(
+  file: { name: string; type: string; data: Uint8Array },
+  label?: string
+): Promise<QuestionImage> {
+  return requestUploadImage(file, label)
+}
+
+export function getImageUrl(fileName: string): string {
+  return requestGetImageUrl(fileName)
+}
+
+export function updateImage(publicId: string, label: string): Promise<{ publicId: string; label: string }> {
+  return requestUpdateImage(publicId, label)
+}
+
+export function deleteImage(publicId: string): Promise<{ publicId: string }> {
+  return requestDeleteImage(publicId)
 }

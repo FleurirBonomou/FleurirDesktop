@@ -8,6 +8,15 @@ export interface Course {
   inList: boolean
 }
 
+export interface QuestionImage {
+  id: number
+  publicId: string
+  fileName: string
+  label: string | null
+  sizeBytes: number
+  createdAt: string
+}
+
 export interface Question {
   id: number
   publicId: string
@@ -24,6 +33,50 @@ export interface Question {
   askCount: number
   lastCorrect: boolean | null
   flagged: boolean
+  imageId: number | null
+  imageFileName: string | null
+}
+
+export type SortField = 'grade' | 'createdAt' | 'updatedAt'
+export type ImageSortField = 'createdAt' | 'fileName' | 'sizeBytes'
+export type SortDirection = 'asc' | 'desc' | 'any'
+
+export interface ImagesQuery {
+  page: number
+  pageSize: number
+  search?: string
+  sortBy: ImageSortField
+  sortDir: Exclude<SortDirection, 'any'>
+}
+
+export interface ImagesSheet {
+  items: QuestionImage[]
+  total: number
+  page: number
+  pageSize: number
+  totalPages: number
+}
+
+export interface QuestionsQuery {
+  page: number
+  pageSize: number
+  courseId?: number
+  search?: string
+  question?: string
+  source?: string
+  answer?: string
+  grade?: number
+  courseOnList?: boolean
+  sortBy: SortField
+  sortDir: SortDirection
+}
+
+export interface QuestionsSheet {
+  items: Question[]
+  total: number
+  page: number
+  pageSize: number
+  totalPages: number
 }
 
 export interface QuestionInput {
@@ -33,6 +86,7 @@ export interface QuestionInput {
   type: QuestionType
   answer: string
   history: string
+  imageId?: number | null
 }
 
 /** Statistiques journalières de révision (table `date` côté serveur). */

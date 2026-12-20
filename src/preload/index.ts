@@ -1,6 +1,6 @@
 import { contextBridge, ipcRenderer } from 'electron'
 import { electronAPI } from '@electron-toolkit/preload'
-import type { QuestionInput, ReviewConfig } from '../shared/types'
+import type { ImagesQuery, QuestionInput, QuestionsQuery, ReviewConfig } from '../shared/types'
 
 const api = {
   getCourses: () => ipcRenderer.invoke('api:getCourses'),
@@ -20,7 +20,14 @@ const api = {
     ipcRenderer.invoke('api:updateQuestionFlag', publicId, flagged),
   updateQuestion: (publicId: string, input: Partial<QuestionInput> & { flagged?: boolean }) =>
     ipcRenderer.invoke('api:updateQuestion', publicId, input),
-  deleteQuestion: (publicId: string) => ipcRenderer.invoke('api:deleteQuestion', publicId)
+  deleteQuestion: (publicId: string) => ipcRenderer.invoke('api:deleteQuestion', publicId),
+  getQuestions: (query: QuestionsQuery) => ipcRenderer.invoke('api:getQuestions', query),
+  getImages: (query: ImagesQuery) => ipcRenderer.invoke('api:getImages', query),
+  uploadImage: (file: { name: string; type: string; data: ArrayBuffer | Uint8Array }, label?: string) =>
+    ipcRenderer.invoke('api:uploadImage', file, label),
+  getImageUrl: (fileName: string) => ipcRenderer.invoke('api:getImageUrl', fileName),
+  updateImage: (publicId: string, label: string) => ipcRenderer.invoke('api:updateImage', publicId, label),
+  deleteImage: (publicId: string) => ipcRenderer.invoke('api:deleteImage', publicId)
 }
 
 if (process.contextIsolated) {

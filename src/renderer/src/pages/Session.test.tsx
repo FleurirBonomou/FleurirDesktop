@@ -17,6 +17,10 @@ vi.mock('@renderer/hooks/useQuestion', () => ({
   useQuestion: vi.fn()
 }))
 
+vi.mock('@renderer/hooks/useReviewConfig', () => ({
+  useReviewConfig: () => ({ useList: false })
+}))
+
 import { useQuestion } from '@renderer/hooks/useQuestion'
 
 // Une question VRAIE/FAUSSE : jamais posée (lastAskedAt null) → affiche le badge 🌱.
@@ -35,7 +39,9 @@ const QUESTION: Question = {
   lastAskedAt: null,
   askCount: 0,
   lastCorrect: null,
-  flagged: false
+  flagged: false,
+  imageId: null,
+  imageFileName: null
 }
 
 const BASE_STATS = { answeredCount: 3, correctCount: 2, dailyQuestionGoal: 10 }

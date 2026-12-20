@@ -19,6 +19,8 @@ interface LatexTextProps {
   children: string
   /* className for encapsulating span */
   className?: string
+  /* Render block segments as inline for one-line previews */
+  compact?: boolean
 }
 
 /**
@@ -27,7 +29,11 @@ interface LatexTextProps {
  * - $$...$$ -> KaTeX with (displayMode: 'true') centered in a bloc
  * - ```lang ... ``` -> code bloc highlighted with Prism
  */
-export default function LatexText({ children, className }: LatexTextProps): React.JSX.Element {
+export default function LatexText({
+  children,
+  className,
+  compact = false
+}: LatexTextProps): React.JSX.Element {
   const segments = useMemo(() => parseLatexSegments(children), [children])
 
   // No rich segment, no imbricated span
@@ -39,14 +45,20 @@ export default function LatexText({ children, className }: LatexTextProps): Reac
   return (
     <span className={className}>
       {segments.map((seg, i) => (
-        <RichSegmentNode key={i} segment={seg} />
+        <RichSegmentNode key={i} segment={seg} compact={compact} />
       ))}
     </span>
   )
 }
 
 /* One segment rendered : text, KaTeX, code Prism or image */
-function RichSegmentNode({ segment }: { segment: LatexSegment }): React.JSX.Element | string {
+function RichSegmentNode({
+  segment,
+  compact
+}: {
+  segment: LatexSegment
+  compact: boolean
+}): React.JSX.Element | string {
   switch (segment.type) {
     case 'text':
       return segment.content
@@ -55,20 +67,33 @@ function RichSegmentNode({ segment }: { segment: LatexSegment }): React.JSX.Elem
         <span
           className="latex-segment"
           dangerouslySetInnerHTML={{
-            __html: renderLatex(segment.content, segment.type === 'latex-inline')
+            __html: renderLatex(segment.content, false)
           }}
         />
       )
     case 'latex-block':
+      if (compact) {
+        return (
+          <span
+            className="latex-segment"
+            dangerouslySetInnerHTML={{
+              __html: renderLatex(segment.content, false)
+            }}
+          />
+        )
+      }
       return (
         <div
           className="latex-segment latex-block"
           dangerouslySetInnerHTML={{
-            __html: renderLatex(segment.content, segment.type === 'latex-block')
+            __html: renderLatex(segment.content, true)
           }}
         />
       )
     case 'code':
+      if (compact) {
+        return <code className="code-inline">{segment.content}</code>
+      }
       return (
         <pre className="code-block">
           <code
@@ -80,6 +105,9 @@ function RichSegmentNode({ segment }: { segment: LatexSegment }): React.JSX.Elem
     case 'code-inline':
       return <code className="code-inline">{segment.content}</code>
     case 'image':
+      if (compact) {
+        return <span className="content-image-placeholder">[image]</span>
+      }
       return (
         <img
           className="content-image"

@@ -8,8 +8,10 @@ import {
   QUESTION_TYPES_WITHOUT_ANSWER,
   QuestionType
 } from '../../../../shared/question-types'
-import { getCourses } from '@renderer/services/api'
+import { Camera, X } from 'lucide-react'
+import { getCourses, getImageUrl } from '@renderer/services/api'
 import QuestionCard from '@renderer/components/QuestionCard'
+import ChooseImageModal from './ChooseImageModal'
 
 /* ---------- States and references ---------- */
 
@@ -365,7 +367,22 @@ function QuestionForm({
   const [submitSuccess, setSubmitSuccess] = useState(false)
   const [errors, setErrors] = useState<Partial<Record<FieldKey, string>>>({})
   const [shakeKey, setShakeKey] = useState(0)
+  const [imagePickerOpen, setImagePickerOpen] = useState(false)
   const [showAnswer, setShowAnswer] = useState(mode === 'edit' ? false : true)
+  const [imagePreview, setImagePreview] = useState<string | null>(null)
+  const [imageId, setImageId] = useState<number | null>(initialQuestion?.imageId ?? null)
+
+  useEffect(() => {
+    const fileName = initialQuestion?.imageFileName
+    if (!fileName) return
+    let cancelled = false
+    getImageUrl(fileName).then((url) => {
+      if (!cancelled) setImagePreview((prev) => prev ?? url)
+    })
+    return () => {
+      cancelled = true
+    }
+  }, [initialQuestion?.imageFileName])
 
   /* ---------- Refs ---------- */
   const formRef = useRef<HTMLFormElement>(null)
@@ -396,6 +413,16 @@ function QuestionForm({
   // Select Course
   const selectedCourse = courses.find((course) => course.id === courseId)
   const courseName = selectedCourse?.name
+
+  /* ---------- Image ---------- */
+
+  const clearImage = (): void => {
+    if (imagePreview?.startsWith('blob:')) URL.revokeObjectURL(imagePreview)
+    setImagePreview(null)
+    setImageId(null)
+  }
+
+
 
   /* ---------- Validation ---------- */
 
@@ -498,8 +525,9 @@ function QuestionForm({
         source: source.trim(),
         type: currentType,
         answer: tf?.answer ?? answer.trim(),
-        history: tf?.history ?? answer.trim().split(':=:')[0].trim()
-      } as Question)
+        history: tf?.history ?? answer.trim().split(':=:')[0].trim(),
+        imageId
+      })
 
       // Success : dump the question, the type, the answer and the history
       // keep the course and the source
@@ -507,6 +535,7 @@ function QuestionForm({
       setType(null)
       typeRef.current = null
       setAnswer('')
+      clearImage()
       setSubmitSuccess(true)
     } catch (error) {
       setSubmitError(error instanceof Error ? error.message : 'Échec de la sauvegarde')
@@ -558,19 +587,84 @@ function QuestionForm({
         onSubmit={handleSubmit}
         style={{ flex: 1, minWidth: 0, marginRight: 'var(--spacing-5)' }}
       >
-        {mode === 'create' && (
-          <span
-            style={{
-              flex: 1,
-              display: 'flex',
-              justifyContent: 'center',
-              fontSize: 'var(--font-size-only)',
-              margin: 'var(--spacing-5)'
-            }}
-          >
-            Créer une nouvelle question :
-          </span>
-        )}
+        <div
+          style={{
+            display: 'flex',
+            flexDirection: 'row',
+            alignItems: 'center',
+            padding: 'var(--spacing-3)'
+          }}
+        >
+          {!imagePreview ? (
+            <div
+              style={{
+                display: 'flex',
+                flexDirection: 'row',
+                alignItems: 'center',
+                width: '100%'
+              }}
+            >
+              {mode === 'create' && (
+                <span
+                  style={{
+                    flex: 1,
+                    display: 'flex',
+                    justifyContent: 'center',
+                    fontSize: 'var(--font-size-only)',
+                    margin: 'var(--spacing-5)'
+                  }}
+                >
+                  Créer une nouvelle question :
+                </span>
+              )}
+              <span className="tooltip">
+                <button
+                  type="button"
+                  className="btn btn--icon btn--fab"
+                  onClick={() => setImagePickerOpen(true)}
+                >
+                  <Camera size={16} />
+                </button>
+                <span className="tooltip-text">Ajouter une image</span>
+              </span>
+            </div>
+          ) : (
+            <div style={{ position: 'relative', width: '100%' }}>
+              <img
+                src={imagePreview}
+                alt="Aperçu"
+                style={{
+                  display: 'block',
+                  width: '100%',
+                  maxHeight: 240,
+                  borderRadius: 'var(--radius-md)',
+                  objectFit: 'contain'
+                }}
+              />
+              <div style={{ position: 'absolute', top: 4, right: 4, display: 'flex', gap: 4 }}>
+                <span className="tooltip">
+                  <button
+                    type="button"
+                    className="btn btn--icon btn--fab"
+                    aria-label="Changer l'image"
+                    onClick={() => setImagePickerOpen(true)}
+                  >
+                    <Camera size={14} />
+                  </button>
+                  <span className="tooltip-text">Changer l'image</span>
+                </span>
+                <button
+                  type="button"
+                  className="btn btn--icon btn--fab"
+                  aria-label="Retirer l'image"
+                  onClick={clearImage}
+                >
+                  <X size={14} />
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
         <FormField id="course" error={errors.course} shakeKey={shakeKey}>
           <CourseCombobox
             inputRef={courseRef}
@@ -721,6 +815,7 @@ function QuestionForm({
                 : answer.trim().split(':=:')[0].trim()
             }
             showAnswer={showAnswer}
+            imageUrl={imagePreview}
           />
         </div>
         {mode === 'create' && (
@@ -734,6 +829,15 @@ function QuestionForm({
           </FormField>
         )}
       </div>
+      <ChooseImageModal
+        visible={imagePickerOpen}
+        onCancel={() => setImagePickerOpen(false)}
+        onSelect={async (image) => {
+          setImageId(image.id)
+          setImagePreview(await window.api.getImageUrl(image.fileName))
+          setImagePickerOpen(false)
+        }}
+      />
     </div>
   )
 }
