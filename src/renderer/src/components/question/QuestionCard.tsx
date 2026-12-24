@@ -30,44 +30,37 @@ function sentenceClass(index: number, visible: number): string {
  */
 function QuestionCard({ sentences, visible, imageUrl }: QuestionCardProps): React.JSX.Element {
   return (
-    <article className="question-card" style={{ paddingBottom: imageUrl ? 0 : undefined }}>
+    <article className="question-card">
       <div
+        className="question-card-content"
         style={{
           display: 'flex',
-          gap: 'var(--spacing-4)',
-          alignItems: 'center',
-          minHeight: 0,
-          flex: imageUrl ? 1 : undefined
+          flexDirection: 'column',
+          gap: 'var(--spacing-4)'
         }}
       >
-        {imageUrl ? (
-          <div>
-            <img
-              className="question-image"
-              src={imageUrl}
-              alt="Illustration de la question"
-              style={{
-                display: 'block',
-                flex: '0 1 50%',
-                width: '100%',
-                maxWidth: '50%',
-                maxHeight: '100%',
-                height: '100%',
-                objectFit: 'contain',
-                borderRadius: 'var(--radius-sm)',
-                alignSelf: 'center'
-              }}
-            />
-            <div style={{ width: 30 }} />
-          </div>
-        ) : null}
-        <p className="question-text" spellCheck={false} style={{ margin: 0, flex: 1, alignSelf: 'center' }}>
+        <p className="question-text" spellCheck={false} style={{ margin: 0 }}>
           {sentences.map((sentence, index) => (
             <LatexText key={index} className={sentenceClass(index, visible)}>
               {`${sentence} `}
             </LatexText>
           ))}
         </p>
+        {imageUrl ? (
+          <img
+            className="question-image"
+            src={imageUrl}
+            alt="Illustration de la question"
+            style={{
+              display: 'block',
+              maxHeight: '50vh',
+              height: 'auto',
+              objectFit: 'contain',
+              borderRadius: 'var(--radius-lg)',
+              alignSelf: 'center'
+            }}
+          />
+        ) : null}
       </div>
     </article>
   )

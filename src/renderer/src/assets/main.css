@@ -101,7 +101,27 @@ nav {
   flex-direction: column;
   gap: var(--spacing-4);
   padding: var(--spacing-3) var(--spacing-5);
-  overflow: hidden;
+  overflow-y: auto;
+  overflow-x: hidden;
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--ev-c-text-2) 18%, transparent) transparent;
+}
+
+.session-page::-webkit-scrollbar {
+  width: 8px;
+}
+
+.session-page::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.session-page::-webkit-scrollbar-thumb {
+  background: color-mix(in srgb, var(--ev-c-text-2) 18%, transparent);
+  border-radius: 999px;
+}
+
+.session-page::-webkit-scrollbar-thumb:hover {
+  background: color-mix(in srgb, var(--ev-c-text-2) 35%, transparent);
 }
 
 /* ==========================================================================
@@ -1057,12 +1077,6 @@ nav {
   padding: var(--spacing-4) var(--spacing-5);
 }
 
-/* Avec image : la carte prend tout l'espace restant (layout session plein écran). */
-.question-card:has(.question-image) {
-  flex: 1;
-  min-height: 0;
-}
-
 /* Ligne de badges de la question courante (Nouvelle / Difficulté) */
 .question-toolbar {
   display: flex;
@@ -1350,26 +1364,13 @@ nav {
 }
 
 /* Conteneur de carte : structure (stage + wrap) autour du contenu de la
-   question. L'anneau de verdict, lui, se dessine sur les BORDS DE L'ÉCRAN.
-   Quand la question a une image, la carte prend tout l'espace restant. */
+   question. L'anneau de verdict, lui, se dessine sur les BORDS DE L'ÉCRAN. */
 .question-card-stage {
   position: relative;
 }
 
-.question-card-stage:has(.question-image) {
-  flex: 1;
-  min-height: 0;
-  display: flex;
-}
-
 .question-card-wrap {
   position: relative;
-}
-
-.question-card-stage:has(.question-image) .question-card-wrap {
-  flex: 1;
-  min-height: 0;
-  display: flex;
 }
 
 /* Anneau au bord de l'écran, coloré par le verdict de la réponse précédente :
